@@ -7,11 +7,14 @@ https://revager-org.github.io/
 ---
 a) Richten Sie sich ein eigenes Git-Repository ein. Downloaden Sie den Code von revager und fügen Sie ihn Ihrem Repository hinzu. Machen Sie sich mit der Implementierung der Anwendung vertraut und versuchen Sie, sie bottom-up und top-down zu verstehen. Es handelt sich um eine alte Implementierung von 2009.
 
->Ich habe zunächst ein Fork von dem Git-Repository [revagar-org](https://github.com/revager-org/revager) angelegt. Anschließend habe ich es auf meinen ```git clone [...]``` lokal geklont. Somit ist ein Download des Codes von dem gegebenen Link entfallen.
+>Ich habe zunächst ein Fork von dem Git-Repository [revagar-org](https://github.com/revager-org/revager) angelegt. Anschließend habe ich es mittels ```git clone [...]``` auf meinen Rechner lokal geklont. Somit ist ein Download des Codes von dem gegebenen Link entfallen.
 
 >**Top-Down:** Auf der Website steht, dass Revager Software-Reviews unterstützt. Das Programm hat zwei Modi: einen für den Moderator, der das Review plant, und einen für den Notar, der in der Sitzung mitschreibt. Man kann Teilnehmer, Prüfaspekte und Sitzungen anlegen und die gefundenen Fehler mit einem Schweregrad ins Protokoll eintragen. Am Ende lässt sich alles speichern oder als PDF bzw. CSV exportieren. Im Code lassen sich diese Befunde ziemlich gut wieder erkennen. Das Paket `gui` enthält die Oberfläche, `app` die eigentliche Logik (zum Beispiel FindingManagement für die Befunde), `app/model` die Daten und `io` das Speichern und Laden. Die Fachbegriffe aus der Hilfe gibt es fast eins zu eins als Klassen, zum Beispiel `Review`, `Attendee`, `Meeting`, `Protocol` und `Finding`.
 
-<!-- TODO: Top-Down weiter ausführen und Bottom-Up ergänzen. (Kombination einführen?) -->
+>**Bottom-Up**: Ich habe mir einzelne Methoden angeschaut, zum Beispiel `addFinding` in `FindingManagement`. Die Methode hängt einen Befund an ein Protokoll, gibt ihm eine Nummer und ruft danach `fireDataChanged()` auf. Ich wusste erst nicht, wofür dieser letzte Aufruf da ist. Dann habe ich gesehen, dass die Datenklasse `ResiData` von `Observable` erbt und die Oberfläche sich dort als Beobachter anmeldet. Jedes Mal, wenn sich Daten ändern, bekommt die GUI also Bescheid und merkt sich, dass es ungespeicherte Änderungen gibt. \
+>Beim Speichern war es ähnlich: Von `SaveReviewAction` bin ich über einen Worker zu ApplicationControl.storeReview gekommen, und von dort zu `XMLResiIO`. Dabei habe ich gemerkt, dass ein Review als XML gespeichert wird. Endet der Dateiname auf `.rev`, packt das Programm die XML-Datei und die Anhänge zusammen in ein ZIP. Aus vielen kleinen Stellen ergibt sich so nach und nach das Bild, wie das Programm aufgebaut ist.
+
+<!-- TODO: weiter ausführen? -->
 
 ---
 b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portieren Sie den Code auf eine aktuelle Java-Version und compilieren und starten Sie die Anwendung.
@@ -81,4 +84,10 @@ b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portier
 
 
 ---
-<!-- TODO --> c) Probieren Sie die Anwendung aus, geben Sie Daten ein, speichern und laden Sie Daten, editieren und exportieren Sie Daten.
+c) Probieren Sie die Anwendung aus, geben Sie Daten ein, speichern und laden Sie Daten, editieren und exportieren Sie Daten.
+
+>Zuerst habe ich RevAger über [Main.java](src/org/revager/Main.java) gestartet. Es öffnet sich ein Assistent, in dem ich „Neues Review planen“ gewählt habe. Danach kommt man ins Hauptfenster. Dort habe ich links den Prüfling eingetragen, also das, was geprüft werden soll. Dafür braucht man einen Namen, eine Version und mindestens eine Referenz. Dazu kamen ein Titel und eine kurze Beschreibung für das Review. \
+>Als Nächstes habe ich drei Teilnehmer angelegt: einen Moderator, einen Gutachter und einen Autor. Erst danach kann man den Prüfaspekte-Manager sinnvoll benutzen, weil er mindestens einen Gutachter braucht. Dort habe ich ein paar Aspekte aus den Standard-Katalogen ausgewählt und dem Gutachter zugeteilt. \
+>Dann habe ich eine Sitzung mit Datum, Uhrzeit und Ort angelegt. Damit der Button „Protokoll zur Sitzung öffnen/erstellen“ aktiv wird, muss man die Sitzung in der Liste erst einmal anklicken. Im Protokoll habe ich ein paar Befunde mit Beschreibung und Gewichtung eingetragen. \
+>Anschließend habe ich das Review einmal als .rev gespeichert. Die .rev-Datei ist eine ZIP mit allen Anhängen. Danach habe ich ein neues, leeres Review angelegt und die zzuvor gespeicherte Dateie wieder geöffnet. \
+>Zum Schluss habe ich das Protokoll als PDF und die Befunde als CSV exportiert und Einladungen für die Teilnehmer erstellt. In den erzeugten Dateien standen die eingegebenen Daten richtig drin.
