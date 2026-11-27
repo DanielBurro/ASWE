@@ -21,6 +21,8 @@ package org.revager.app;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Objects;
+import java.util.logging.Logger;
 
 import javax.xml.datatype.Duration;
 
@@ -35,6 +37,8 @@ import org.revager.app.model.schema.Protocol;
  * This class manages the protocols.
  */
 public class ProtocolManagement {
+
+	private static final Logger LOGGER = Logger.getLogger(ProtocolManagement.class.getName());
 
 	/**
 	 * Instantiates the protocol management.
@@ -163,20 +167,54 @@ public class ProtocolManagement {
 	 * @return the attendees
 	 */
 	public List<Attendee> getAttendees(Protocol prot) {
+		Objects.requireNonNull(prot, "Protocol must not be null.");
+
 		List<Attendee> attendees = new ArrayList<Attendee>();
 
 		Attendee dummyAtt = Application.getInstance().getAttendeeMgmt().DUMMY_ATTENDEE;
 
 		for (AttendeeReference ar : prot.getAttendeeReferences()) {
-			if (!ar.getAttendee().equals(dummyAtt.getId())) {
-				Attendee att = Application.getInstance().getAttendeeMgmt()
-						.getAttendee(Integer.parseInt(ar.getAttendee()));
+			if (!dummyAtt.getId().equals(ar.getAttendee())) {
+				/*
+				 * The references come from the review file. Before, an id that
+				 * is not a number crashed the program, and an id without a
+				 * matching attendee put null into the list (which crashed
+				 * later somewhere else).
+				 */
+				Attendee att = null;
+
+				try {
+					att = Application.getInstance().getAttendeeMgmt().getAttendee(Integer.parseInt(ar.getAttendee()));
+				} catch (NumberFormatException e) {
+					LOGGER.warning("Ignoring protocol attendee reference with invalid id '" + ar.getAttendee() + "'.");
+					continue;
+				}
+
+				if (att == null) {
+					LOGGER.warning("Ignoring protocol attendee reference to unknown attendee '" + ar.getAttendee() + "'.");
+					continue;
+				}
 
 				attendees.add(att);
 			}
 		}
 
 		return attendees;
+	}
+
+	/**
+	 * Checks that the given preparation time makes sense.
+	 *
+	 * @param prep
+	 *            the preparation time (may be null if unknown)
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the preparation time is negative
+	 */
+	private void checkPrepTime(Duration prep) {
+		if (prep != null && prep.getSign() < 0) {
+			throw new IllegalArgumentException("The preparation time must not be negative.");
+		}
 	}
 
 	/**
@@ -208,8 +246,24 @@ public class ProtocolManagement {
 	 *            the preparation time
 	 * @param prot
 	 *            the protocol
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the attendee is not part of the review or the preparation
+	 *             time is negative
 	 */
 	public void addAttendee(Attendee att, Duration prep, Protocol prot) {
+		Objects.requireNonNull(att, "Attendee must not be null.");
+		Objects.requireNonNull(prot, "Protocol must not be null.");
+		checkPrepTime(prep);
+
+		/*
+		 * The protocol only stores the id of the attendee. If the attendee is
+		 * not part of the review, the reference would point to nothing.
+		 */
+		if (!resiData.getReview().getAttendees().contains(att)) {
+			throw new IllegalArgumentException("Only attendees of the review can be added to a protocol.");
+		}
+
 		if (!isAttendee(att, prot)) {
 			AttendeeReference attRef = new AttendeeReference();
 			attRef.setAttendee(att.getId());

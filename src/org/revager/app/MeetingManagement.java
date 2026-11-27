@@ -23,6 +23,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.GregorianCalendar;
 import java.util.List;
+import java.util.Objects;
 
 import org.revager.app.comparators.ProtocolComparator;
 import org.revager.app.model.Data;
@@ -52,6 +53,31 @@ public class MeetingManagement {
 	 * Reference to the instance of the Resi data model.
 	 */
 	private ResiData resiData = Data.getInstance().getResiData();
+
+	/**
+	 * Checks that the given meeting is complete and consistent before it is
+	 * stored in the review: date, start and end must be set and the meeting
+	 * must not end before it starts.
+	 *
+	 * @param meet
+	 *            the meeting to check
+	 *
+	 * @throws NullPointerException
+	 *             if the meeting is null
+	 * @throws IllegalArgumentException
+	 *             if the meeting is incomplete or inconsistent
+	 */
+	private void checkMeeting(Meeting meet) {
+		Objects.requireNonNull(meet, "Meeting must not be null.");
+
+		if (meet.getPlannedDate() == null || meet.getPlannedStart() == null || meet.getPlannedEnd() == null) {
+			throw new IllegalArgumentException("Meeting needs a date, a start time and an end time.");
+		}
+
+		if (meet.getPlannedEnd().before(meet.getPlannedStart())) {
+			throw new IllegalArgumentException("Meeting must not end before it starts.");
+		}
+	}
 
 	private Meeting findDummyMeeting() {
 		for (Meeting m : resiData.getReview().getMeetings()) {
@@ -135,6 +161,10 @@ public class MeetingManagement {
 	 *            the location
 	 * 
 	 * @return the meeting
+	 *
+	 * @throws IllegalArgumentException
+	 *             if date, start or end is missing or the meeting ends before
+	 *             it starts
 	 */
 	public Meeting addMeeting(Calendar date, Calendar start, Calendar end, String location) {
 		Meeting meeting = new Meeting();
@@ -151,11 +181,17 @@ public class MeetingManagement {
 
 	/**
 	 * Adds the given meeting to the review.
-	 * 
+	 *
 	 * @param meet
 	 *            the meeting
+	 *
+	 * @throws IllegalArgumentException
+	 *             if date, start or end is missing or the meeting ends before
+	 *             it starts
 	 */
 	public void addMeeting(Meeting meet) {
+		checkMeeting(meet);
+
 		if (meet.getComments() == null) {
 			meet.setComments("");
 		}
@@ -183,11 +219,21 @@ public class MeetingManagement {
 
 	/**
 	 * Removes the given meeting from the review.
-	 * 
+	 *
 	 * @param meetIndex
 	 *            the index of the meeting
+	 *
+	 * @throws IndexOutOfBoundsException
+	 *             if there is no meeting with the given index
 	 */
 	public void removeMeeting(int meetIndex) {
+		int size = resiData.getReview().getMeetings().size();
+
+		if (meetIndex < 0 || meetIndex >= size) {
+			throw new IndexOutOfBoundsException(
+					"Meeting index " + meetIndex + " is out of range (number of meetings: " + size + ").");
+		}
+
 		resiData.getReview().getMeetings().remove(meetIndex);
 
 		resiData.fireDataChanged();
@@ -195,23 +241,36 @@ public class MeetingManagement {
 
 	/**
 	 * Replaces an existing Meeting by another one.
-	 * 
+	 *
 	 * @param oldMeet
 	 *            the old meeting
 	 * @param newMeet
 	 *            the new meeting
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the old meeting is not part of the review or the new
+	 *             meeting is incomplete or inconsistent
 	 */
 	public void editMeeting(Meeting oldMeet, Meeting newMeet) {
+		Objects.requireNonNull(oldMeet, "Old meeting must not be null.");
+		checkMeeting(newMeet);
+
 		List<Meeting> meetings = resiData.getReview().getMeetings();
 
-		if (meetings.contains(oldMeet)) {
-			int index = meetings.indexOf(oldMeet);
-
-			meetings.remove(oldMeet);
-			meetings.add(index, newMeet);
-
-			resiData.fireDataChanged();
+		/*
+		 * Before, nothing happened if the old meeting did not exist and the
+		 * user's changes were lost without notice.
+		 */
+		if (!meetings.contains(oldMeet)) {
+			throw new IllegalArgumentException("The meeting to be edited is not part of the review.");
 		}
+
+		int index = meetings.indexOf(oldMeet);
+
+		meetings.remove(oldMeet);
+		meetings.add(index, newMeet);
+
+		resiData.fireDataChanged();
 	}
 
 	/**

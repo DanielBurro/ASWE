@@ -18,11 +18,14 @@
  */
 package org.revager.app;
 
+import static org.revager.app.model.Data.translate;
+
 import java.awt.Image;
 import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.apache.commons.lang3.StringUtils;
 import org.revager.app.model.Data;
@@ -37,6 +40,12 @@ import org.revager.tools.AppTools;
  * This class manages the findings.
  */
 public class FindingManagement {
+
+	/**
+	 * Characters that must not appear in a file name entered by the user (path
+	 * separators and characters that are not allowed on Windows).
+	 */
+	private static final String FORBIDDEN_FILE_NAME_CHARS = "/\\:*?\"<>|";
 
 	/**
 	 * Instantiates a new finding management.
@@ -344,10 +353,18 @@ public class FindingManagement {
 	 * 
 	 * @return true if adding the external reference was succesful; otherwise
 	 *         false
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the file name is empty or contains characters that are not
+	 *             allowed in file names
 	 */
 	public boolean addExtReference(Image img, String fileName, Finding find) {
+		Objects.requireNonNull(img, "Image must not be null.");
+		Objects.requireNonNull(find, "Finding must not be null.");
+		checkFileName(fileName);
+
 		File workDir = new File(WORK_DIRECTORY);
-		File imgFile = new File(WORK_DIRECTORY, fileName);
+		File imgFile = new File(WORK_DIRECTORY, fileName.trim());
 
 		workDir.mkdir();
 
@@ -358,6 +375,39 @@ public class FindingManagement {
 		}
 
 		return addExtReference(imgFile, find);
+	}
+
+	/**
+	 * Checks that the given name can be used as a file name.
+	 *
+	 * @param fileName
+	 *            the file name entered by the user
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the name is empty, "." or "..", or contains a character
+	 *             that is not allowed in file names
+	 */
+	private void checkFileName(String fileName) {
+		/*
+		 * The messages are translated because the file name is typed in by the
+		 * user and the GUI shows them directly.
+		 */
+		if (fileName == null || fileName.trim().isEmpty()) {
+			throw new IllegalArgumentException(translate("The file name must not be empty."));
+		}
+
+		String name = fileName.trim();
+
+		if (name.equals(".") || name.equals("..")) {
+			throw new IllegalArgumentException(translate("This is not a valid file name:") + " " + name);
+		}
+
+		for (char c : FORBIDDEN_FILE_NAME_CHARS.toCharArray()) {
+			if (name.indexOf(c) >= 0) {
+				throw new IllegalArgumentException(
+						translate("The file name must not contain the following character:") + " " + c);
+			}
+		}
 	}
 
 	/**

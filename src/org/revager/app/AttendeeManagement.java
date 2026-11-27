@@ -18,9 +18,12 @@
  */
 package org.revager.app;
 
+import static org.revager.app.model.Data.translate;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import org.revager.app.comparators.AspectComparator;
 import org.revager.app.comparators.AttendeeComparator;
@@ -47,6 +50,11 @@ public class AttendeeManagement {
 	 * Dummy attendee
 	 */
 	public final Attendee DUMMY_ATTENDEE = new Attendee();
+
+	/**
+	 * Maximum length of an attendee's name (column size in the database).
+	 */
+	public static final int MAX_NAME_LENGTH = 100;
 
 	/**
 	 * Instantiates a new attendee management.
@@ -80,6 +88,43 @@ public class AttendeeManagement {
 		}
 
 		return lastId;
+	}
+
+	/**
+	 * Checks that the given attendee is complete and fits into the database
+	 * before it is stored. A missing contact is replaced by an empty string.
+	 *
+	 * @param att
+	 *            the attendee to check
+	 *
+	 * @throws NullPointerException
+	 *             if the attendee is null
+	 * @throws IllegalArgumentException
+	 *             if name or role is missing or the name is too long
+	 */
+	private void checkAttendee(Attendee att) {
+		Objects.requireNonNull(att, "Attendee must not be null.");
+
+		/*
+		 * These messages are translated because they can be caused by user
+		 * input and are shown in the GUI.
+		 */
+		if (att.getName() == null || att.getName().trim().isEmpty()) {
+			throw new IllegalArgumentException(translate("Please enter the name of the attendee."));
+		}
+
+		if (att.getName().length() > MAX_NAME_LENGTH) {
+			throw new IllegalArgumentException(
+					translate("The name of the attendee must not be longer than 100 characters."));
+		}
+
+		if (att.getContact() == null) {
+			att.setContact("");
+		}
+
+		if (att.getRole() == null) {
+			throw new IllegalArgumentException("The attendee needs a role.");
+		}
 	}
 
 	/**
@@ -417,9 +462,14 @@ public class AttendeeManagement {
 	 * @param att
 	 *            the attendee to add
 	 * 
-	 * @return the added attendee
+	 * @return the added attendee, or null if the same attendee already exists
+	 *
+	 * @throws IllegalArgumentException
+	 *             if name or role is missing or name/contact are too long
 	 */
 	public Attendee addAttendee(Attendee att) {
+		checkAttendee(att);
+
 		Attendee attendee = null;
 
 		if (!resiData.getReview().getAttendees().contains(att) && !isAttendee(att)) {
@@ -428,6 +478,8 @@ public class AttendeeManagement {
 			resiData.getReview().getAttendees().add(att);
 
 			Collections.sort(resiData.getReview().getAttendees(), Application.getInstance().getAttendeeComp());
+
+			assert resiData.getReview().getAttendees().contains(att) : "Attendee was not added.";
 
 			resiData.fireDataChanged();
 
@@ -476,8 +528,15 @@ public class AttendeeManagement {
 	 *            the new attendee
 	 * 
 	 * @return true, if editing of the given old attendee was succesful
+	 *
+	 * @throws IllegalArgumentException
+	 *             if the new attendee has no name or role or name/contact are
+	 *             too long
 	 */
 	public boolean editAttendee(Attendee oldAtt, Attendee newAtt) {
+		Objects.requireNonNull(oldAtt, "Old attendee must not be null.");
+		checkAttendee(newAtt);
+
 		if (resiData.getReview().getAttendees().contains(oldAtt) && !isAttendee(newAtt)) {
 			String id = oldAtt.getId();
 			int index = resiData.getReview().getAttendees().indexOf(oldAtt);

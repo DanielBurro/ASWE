@@ -139,6 +139,18 @@
 ---
 ### Ergänzen Sie den Code, so dass möglichst viele Daten, die von einer Klasse an eine andere Klasse weitergegeben werden, zur sicheren Seite hin zusätzlich auf Konsistenz und Sinnhaftigkeit geprüft werden.
 
+>Alle Daten aus der Oberfläche laufen durch die Verwaltungsklassen in src/org/revager/app/, bevor sie gespeichert werden. Die Verwaltungsklassen bilden jetzt eine zweite Schutzschicht hinter den Prüfungen in der Oberfläche.
+>| Methode | Prüfung |
+>|---|---|
+>| [`MeetingManagement.addMeeting()`](src/org/revager/app/MeetingManagement.java#L151-206) | Sitzung nicht `null`. Datum, Beginn und Ende vorhanden; Ende **nicht vor** dem Beginn |
+>| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L244-274) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
+>| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L208-274) | Index liegt im gültigen Bereich |
+>| [`AttendeeManagement.addAttendee()`](src/org/revager/app/AttendeeManagement.java#L93-128) / [`editAttendee()`](src/org/revager/app/AttendeeManagement.java#L522-555) | Name nicht leer und höchstens 100 Zeichen, Rolle vorhanden, fehlender Kontakt wird zu `""` |
+>| [`ProtocolManagement.addAttendee()`](src/org/revager/app/ProtocolManagement.java#L240-276) | Teilnehmer und Protokoll nicht `null`, der Teilnehmer muss zum Review gehören (sonst zeigt die Referenz im Protokoll ins Leere), Vorbereitungszeit nicht negativ |
+>| [`ProtocolManagement.getAttendees()`](src/org/revager/app/ProtocolManagement.java#L161-218) | kaputte Teilnehmer-Referenzen aus der Datei werden übersprungen statt `null` in die Liste zu legen |
+>| [`FindingManagement.addExtReference(Bild, Name, …)`](src/org/revager/app/FindingManagement.java#L380-411) | Dateiname nicht leer, nicht `.` oder `..`, keine Zeichen wie `/ \ : * ? " < > \|` |
+
+
 ---
 ### Ergänzen und verbessern Sie ggf. die Fehlerbehandlung dazu entsprechend.
 
