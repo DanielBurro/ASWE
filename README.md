@@ -1,23 +1,25 @@
 # Advanced SWE Abgabe
 
 ## Aufgabe 2
-Lesen Sie die gesamte Webseite des Legacy-Software-Projekts revager:
-https://revager-org.github.io/
+### Lesen Sie die gesamte Webseite des Legacy-Software-Projekts revager: https://revager-org.github.io/
 
 ---
-a) Richten Sie sich ein eigenes Git-Repository ein. Downloaden Sie den Code von revager und fügen Sie ihn Ihrem Repository hinzu. Machen Sie sich mit der Implementierung der Anwendung vertraut und versuchen Sie, sie bottom-up und top-down zu verstehen. Es handelt sich um eine alte Implementierung von 2009.
+### a) Richten Sie sich ein eigenes Git-Repository ein. Downloaden Sie den Code von revager und fügen Sie ihn Ihrem Repository hinzu. Machen Sie sich mit der Implementierung der Anwendung vertraut und versuchen Sie, sie bottom-up und top-down zu verstehen. Es handelt sich um eine alte Implementierung von 2009.
 
+> #### Repository einrichten
 >Ich habe zunächst ein Fork von dem Git-Repository [revagar-org](https://github.com/revager-org/revager) angelegt. Anschließend habe ich es mittels ```git clone [...]``` auf meinen Rechner lokal geklont. Somit ist ein Download des Codes von dem gegebenen Link entfallen.
 
->**Top-Down:** Auf der Website steht, dass Revager Software-Reviews unterstützt. Das Programm hat zwei Modi: einen für den Moderator, der das Review plant, und einen für den Notar, der in der Sitzung mitschreibt. Man kann Teilnehmer, Prüfaspekte und Sitzungen anlegen und die gefundenen Fehler mit einem Schweregrad ins Protokoll eintragen. Am Ende lässt sich alles speichern oder als PDF bzw. CSV exportieren. Im Code lassen sich diese Befunde ziemlich gut wieder erkennen. Das Paket `gui` enthält die Oberfläche, `app` die eigentliche Logik (zum Beispiel FindingManagement für die Befunde), `app/model` die Daten und `io` das Speichern und Laden. Die Fachbegriffe aus der Hilfe gibt es fast eins zu eins als Klassen, zum Beispiel `Review`, `Attendee`, `Meeting`, `Protocol` und `Finding`.
+> #### Top-Down:
+>Auf der Website steht, dass Revager Software-Reviews unterstützt. Das Programm hat zwei Modi: einen für den Moderator, der das Review plant, und einen für den Notar, der in der Sitzung mitschreibt. Man kann Teilnehmer, Prüfaspekte und Sitzungen anlegen und die gefundenen Fehler mit einem Schweregrad ins Protokoll eintragen. Am Ende lässt sich alles speichern oder als PDF bzw. CSV exportieren. Im Code lassen sich diese Befunde ziemlich gut wieder erkennen. Das Paket `gui` enthält die Oberfläche, `app` die eigentliche Logik (zum Beispiel FindingManagement für die Befunde), `app/model` die Daten und `io` das Speichern und Laden. Die Fachbegriffe aus der Hilfe gibt es fast eins zu eins als Klassen, zum Beispiel `Review`, `Attendee`, `Meeting`, `Protocol` und `Finding`.
 
->**Bottom-Up**: Ich habe mir einzelne Methoden angeschaut, zum Beispiel `addFinding` in `FindingManagement`. Die Methode hängt einen Befund an ein Protokoll, gibt ihm eine Nummer und ruft danach `fireDataChanged()` auf. Ich wusste erst nicht, wofür dieser letzte Aufruf da ist. Dann habe ich gesehen, dass die Datenklasse `ResiData` von `Observable` erbt und die Oberfläche sich dort als Beobachter anmeldet. Jedes Mal, wenn sich Daten ändern, bekommt die GUI also Bescheid und merkt sich, dass es ungespeicherte Änderungen gibt. \
+> #### Bottom-Up
+>Ich habe mir einzelne Methoden angeschaut, zum Beispiel `addFinding` in `FindingManagement`. Die Methode hängt einen Befund an ein Protokoll, gibt ihm eine Nummer und ruft danach `fireDataChanged()` auf. Ich wusste erst nicht, wofür dieser letzte Aufruf da ist. Dann habe ich gesehen, dass die Datenklasse `ResiData` von `Observable` erbt und die Oberfläche sich dort als Beobachter anmeldet. Jedes Mal, wenn sich Daten ändern, bekommt die GUI also Bescheid und merkt sich, dass es ungespeicherte Änderungen gibt. \
 >Beim Speichern war es ähnlich: Von `SaveReviewAction` bin ich über einen Worker zu ApplicationControl.storeReview gekommen, und von dort zu `XMLResiIO`. Dabei habe ich gemerkt, dass ein Review als XML gespeichert wird. Endet der Dateiname auf `.rev`, packt das Programm die XML-Datei und die Anhänge zusammen in ein ZIP. Aus vielen kleinen Stellen ergibt sich so nach und nach das Bild, wie das Programm aufgebaut ist.
 
 <!-- TODO: weiter ausführen? -->
 
 ---
-b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portieren Sie den Code auf eine aktuelle Java-Version und compilieren und starten Sie die Anwendung.
+### b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portieren Sie den Code auf eine aktuelle Java-Version und compilieren und starten Sie die Anwendung.
 
 >1. Zunächst von Java 1.8 auf 21 akutalisiert werden. Das macht man in für die JRE in [.classpath:4](.classpath#L4) für Ant in der [build.xml:7-8](build.xml#L7-8).
 
@@ -84,10 +86,60 @@ b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portier
 
 
 ---
-c) Probieren Sie die Anwendung aus, geben Sie Daten ein, speichern und laden Sie Daten, editieren und exportieren Sie Daten.
+### c) Probieren Sie die Anwendung aus, geben Sie Daten ein, speichern und laden Sie Daten, editieren und exportieren Sie Daten.
 
 >Zuerst habe ich RevAger über [Main.java](src/org/revager/Main.java) gestartet. Es öffnet sich ein Assistent, in dem ich „Neues Review planen“ gewählt habe. Danach kommt man ins Hauptfenster. Dort habe ich links den Prüfling eingetragen, also das, was geprüft werden soll. Dafür braucht man einen Namen, eine Version und mindestens eine Referenz. Dazu kamen ein Titel und eine kurze Beschreibung für das Review. \
 >Als Nächstes habe ich drei Teilnehmer angelegt: einen Moderator, einen Gutachter und einen Autor. Erst danach kann man den Prüfaspekte-Manager sinnvoll benutzen, weil er mindestens einen Gutachter braucht. Dort habe ich ein paar Aspekte aus den Standard-Katalogen ausgewählt und dem Gutachter zugeteilt. \
 >Dann habe ich eine Sitzung mit Datum, Uhrzeit und Ort angelegt. Damit der Button „Protokoll zur Sitzung öffnen/erstellen“ aktiv wird, muss man die Sitzung in der Liste erst einmal anklicken. Im Protokoll habe ich ein paar Befunde mit Beschreibung und Gewichtung eingetragen. \
 >Anschließend habe ich das Review einmal als .rev gespeichert. Die .rev-Datei ist eine ZIP mit allen Anhängen. Danach habe ich ein neues, leeres Review angelegt und die zzuvor gespeicherte Dateie wieder geöffnet. \
 >Zum Schluss habe ich das Protokoll als PDF und die Befunde als CSV exportiert und Einladungen für die Teilnehmer erstellt. In den erzeugten Dateien standen die eingegebenen Daten richtig drin.
+
+## Aufgabe 3
+### Erweitern Sie die Implementierung von RevAger um Elemente der Defensiven Programmierung und Fehlerbehandlung. Im Einzelnen:
+
+---
+### Finden Sie die Stellen im Code, in denen Eingaben des Benutzer weiterverarbeitet werden, insbesondere Texteingaben über UI-Textfelder, und versuchen Sie, die Mechanismen der Fehlerbehandlung bei fehlerhaften Eingaben nachzuvollziehen.
+
+> #### Eingaben des Benutzer
+>RevAger ist eine Swing-Anwendung. Texteingaben laufen über `JTextField` (einzeilig) und `JTextArea` (mehrzeilig). Sie werden fast immer mit `getText()` ausgelesen und direkt gespeichert. Die wichtigsten Stellen:
+>   * Teilnehmer anlegen: [ConfirmAttendeeAction.java](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java)
+>   * Produkt angeben: [EditProductDialog.java:455](src/org/revager/gui/dialogs/EditProductDialog.java#L455)
+>   * Sitzung anlegen: [ConfirmMeetingAction.java](src/org/revager/gui/actions/meeting/ConfirmMeetingAction.java)
+>   * Review-Name und -Beschreibung im Hauptfenster: [MainFrame.java:1420](src/org/revager/gui/MainFrame.java#L1420)
+>   * Einladungspfad: [CreateInvitationsWorker.java](src/org/revager/gui/workers/CreateInvitationsWorker.java)
+>   * Aspekte, Befundbeschreibung, Screenshot-Name, PDF-Texte in den Einstellungen
+
+> #### Mechanismen der Fehlerbehandlung bei fehlerhaften Eingaben
+>> ***(1) Pflichtfleder leer*** \
+>> Das Programm prüft mit text.trim().equals(""), ob das Feld leer ist oder nur Leerzeichen enthält. Wenn das der Fall ist, passieren folgende zwei Aktionen:
+>> * Im Dialog erscheint ein Hinweis in Orange `(AbstractDialog.setMessage())`
+>> * Das Feld bekommt einen orangefarbenen Rahmen (`UI.MARKED_BORDER`). 
+>>
+>>Der Dialog bleibt offen, und nichts wird gespeichert. Bevor erneut geprüft wird, werden alle Rahmen wieder auf normal gesetzt. Ein Beispiel dafür ist in [ConfirmAttendeeAction.java:77-86](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L77-86) zu finden.
+>
+>> ***(2) Fehler von vornherein verhindern*** \
+>>An einigen Stellen kann man gar nichts Falsches eingeben:
+>> * **Datum**: Das Datumsfeld lässt sich nicht anklicken und beschreiben (`setFocusable(false)`). Das Datum wird nur über einen Kalender (`DatePicker`) ausgewählt.
+>> * **Uhrzeit und Dauer**: Diese werden über JSpinner mit festem Bereich eingestellt (Stunden 0–23, Minuten 0/15/30/45). Tippt man doch etwas Ungültiges in den Spinner, verwirft Swing es. Bei der Dauer setzt `commitSpinnerValues()` den Wert in diesem Fall auf 0.
+>> * **Rolle, Empfehlung, Schweregrad**: Auswahl aus einer festen Liste (`JComboBox`).
+>
+>> **(3) Falsche Werte implizit ersetzen** \
+>> Manche falschen Werte ersetzt das Programm ohne Rückmeldung:
+>> * Ein unlesbares Datum wird zu „heute“, im Protokoll zu `null`.
+>> * Liegt das Ende vor dem Start, wird das Ende auf Start + 2 h gesetzt.
+>> * Eine leere Kategorie wird zu „(Keine Kategorie)“.
+>> * Eine Einstellung, die keine Zahl ist, wird durch einen Standardwert ersetzt.
+>
+>> **(4) Hinweise, die nichts blockieren** \
+>>Im Hauptfenster und in der Befundliste wird alles gespeichert. Es erscheinen nur Hinweise wie „Produktname fehlt“, dazu ein markiertes Feld oder ein Warnsymbol am Reiter. Es wird verzögert geprüft. Ein `KeyListener` merkt sich den Zeitpunkt des letzten Tastendrucks.
+>
+>> **(5) Fehler beim Speichern** \
+>>Schlägt das Speichern fehl, wirft die Derby-Datenbank eine `DataException`. Die Oberfläche fängt sie ab und zeigt ein Fehlerfenster (`JOptionPane`). Überall werden `PreparedStatements` benutzt, SQL-Injection ist also nicht möglich.
+
+---
+### Ergänzen Sie den Code, so dass möglichst viele Daten, die von einer Klasse an eine andere Klasse weitergegeben werden, zur sicheren Seite hin zusätzlich auf Konsistenz und Sinnhaftigkeit geprüft werden.
+
+---
+### Ergänzen und verbessern Sie ggf. die Fehlerbehandlung dazu entsprechend.
+
+---
