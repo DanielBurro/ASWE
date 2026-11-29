@@ -154,4 +154,20 @@
 ---
 ### Ergänzen und verbessern Sie ggf. die Fehlerbehandlung dazu entsprechend.
 
+>Die Oberfläche fängt die Exceptions aus den Verwaltungsklassen jetzt ab und zeigt verständliche Meldungen an, statt abzustürzen, Fehler zu verschlucken oder trotz Fehler Erfolg zu melden.
+>| Methode | Verbesserung |
+>|---|---|
+>| [`ConfirmAttendeeAction.actionPerformed()`](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L87-94) | Länge des Namens wird schon im Dialog geprüft (Meldung und orangefarbener Rahmen), vorher kam erst beim Speichern ein technischer Datenbankfehler |
+>| [`ConfirmAttendeeAction.actionPerformed()`](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L119-129) | nach einer `DataException` wird abgebrochen und der Dialog bleibt offen (vorher wurde der Teilnehmer trotzdem hinzugefügt) |
+>| [`ConfirmAttendeeAction.actionPerformed()`](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L140-170) | wird ein Teilnehmer von `AttendeeManagement` abgelehnt, erscheint die Meldung im Dialog |
+>| [`AddAttToProtAction.actionPerformed()`](src/org/revager/gui/actions/attendee/AddAttToProtAction.java#L67-90) | gibt es den Teilnehmer schon, erscheint eine Meldung (vorher Absturz mit `NullPointerException`), abgelehnte Daten werden angezeigt |
+>| [`CreateInvitationsWorker.doInBackground()`](src/org/revager/gui/workers/CreateInvitationsWorker.java#L59-65) | es wird geprüft, ob der eingetippte Ordner existiert, sonst [Meldung und markiertes Feld](src/org/revager/gui/workers/CreateInvitationsWorker.java#L147-152) |
+>| [`CreateInvitationsWorker.doInBackground()`](src/org/revager/gui/workers/CreateInvitationsWorker.java#L95-112) | nach einem Fehler wird abgebrochen (vorher kam trotzdem „erfolgreich erstellt“) |
+>| [`FindingPanel.PasteImageFromClipboardWorker`](src/org/revager/gui/findings_list/FindingPanel.java#L1003-1040) | Rückgabewert und Exception von `addExtReference()` werden ausgewertet, bei ungültigem Namen erscheint eine Fehlermeldung (vorher passierte einfach nichts) |
+>| [`ConfirmMeetingAction.actionPerformed()`](src/org/revager/gui/actions/meeting/ConfirmMeetingAction.java#L59-70) | ein unlesbares Datum wird gemeldet, statt es still durch „heute“ zu ersetzen |
+>| [`ConfirmMeetingAction.actionPerformed()`](src/org/revager/gui/actions/meeting/ConfirmMeetingAction.java#L92-109) | wird eine Sitzung von `MeetingManagement` abgelehnt, erscheint die Meldung im Dialog, der Dialog bleibt offen |
+>| [`FindingsListFrame.updateWorker`](src/org/revager/gui/findings_list/FindingsListFrame.java#L1137-1148) | der leere `catch`-Block ist ersetzt: `InterruptedException` beendet den Thread sauber, andere Fehler werden geloggt statt verschluckt |
+
+<!-- Deutsche Meldungen für die Fehelermeldungen noch hinzufügen? -->
+
 ---

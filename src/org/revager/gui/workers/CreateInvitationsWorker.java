@@ -56,7 +56,15 @@ public class CreateInvitationsWorker extends SwingWorker<Void, Void> {
 			}
 		});
 
-		if (!dialog.getSelectedPath().trim().equals("") && !dialog.getSelectedAttendees().isEmpty()) {
+		/*
+		 * The path can also be typed in by hand, so check that it really is an
+		 * existing directory and not only that the field is not empty.
+		 */
+		final String path = dialog.getSelectedPath().trim();
+		final boolean pathMissing = path.equals("");
+		final boolean pathInvalid = !pathMissing && !new File(path).isDirectory();
+
+		if (!pathMissing && !pathInvalid && !dialog.getSelectedAttendees().isEmpty()) {
 			dialog.notifySwitchToProgressMode();
 
 			SwingUtilities.invokeLater(new Runnable() {
@@ -81,8 +89,8 @@ public class CreateInvitationsWorker extends SwingWorker<Void, Void> {
 						type = InvitationType.ZIP;
 					}
 
-					Application.getInstance().getImportExportCtl().exportInvitations(dialog.getSelectedPath(), type,
-							meeting, att, attachProdRefs);
+					Application.getInstance().getImportExportCtl().exportInvitations(path, type, meeting, att,
+							attachProdRefs);
 				}
 			} catch (Exception exc) {
 				dialog.notifySwitchToEditMode();
@@ -96,6 +104,11 @@ public class CreateInvitationsWorker extends SwingWorker<Void, Void> {
 
 				JOptionPane.showMessageDialog(UI.getInstance().getExportCSVDialog(),
 						GUITools.getMessagePane(exc.getMessage()), translate("Error"), JOptionPane.ERROR_MESSAGE);
+
+				/*
+				 * Stop here. Before, the program reported success anyway.
+				 */
+				return null;
 			}
 
 			dialog.notifySwitchToEditMode();
@@ -111,7 +124,7 @@ public class CreateInvitationsWorker extends SwingWorker<Void, Void> {
 				}
 			});
 
-			Desktop.getDesktop().open(new File(dialog.getSelectedPath()));
+			Desktop.getDesktop().open(new File(path));
 		} else {
 			SwingUtilities.invokeLater(new Runnable() {
 				@Override
@@ -124,9 +137,16 @@ public class CreateInvitationsWorker extends SwingWorker<Void, Void> {
 						return;
 					}
 
-					if (dialog.getSelectedPath().trim().equals("")) {
+					if (pathMissing) {
 						dialog.markPathTxtField();
 						dialog.setMessage(translate("Please choose a directory where to store the invitation(s)."));
+
+						return;
+					}
+
+					if (pathInvalid) {
+						dialog.markPathTxtField();
+						dialog.setMessage(translate("The chosen directory does not exist. Please choose an existing directory."));
 
 						return;
 					}

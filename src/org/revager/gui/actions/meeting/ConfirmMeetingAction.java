@@ -18,6 +18,8 @@
  */
 package org.revager.gui.actions.meeting;
 
+import static org.revager.app.model.Data.translate;
+
 import java.awt.event.ActionEvent;
 import java.text.DateFormat;
 import java.text.ParseException;
@@ -58,7 +60,13 @@ public class ConfirmMeetingAction extends AbstractAction {
 			newMeeting.setPlannedDate(
 					GUITools.dateString2Calendar(UI.getInstance().getMeetingDialog().getDateTxtFld().getText(), dateF));
 		} catch (ParseException exc) {
-			newMeeting.setPlannedDate(new GregorianCalendar());
+			/*
+			 * Before, today's date was used without telling the user. Now the
+			 * user has to choose a valid date.
+			 */
+			meetDialog.setMessage(translate("Please choose a valid date for the meeting."));
+
+			return;
 		}
 
 		Calendar begin = meetDialog.getBegin();
@@ -81,14 +89,23 @@ public class ConfirmMeetingAction extends AbstractAction {
 		newMeeting.setCanceled(meetDialog.getCanceled());
 		Application.getInstance().getReviewMgmt().setRecommendation("");
 
-		if (meetDialog.isNewMeeting()) {
-			Application.getInstance().getMeetingMgmt().addMeeting(newMeeting);
-			newMeeting.setComments("");
-		} else {
-			newMeeting.setComments(currentMeeting.getComments());
-			newMeeting.setProtocol(currentMeeting.getProtocol());
-			Application.getInstance().getMeetingMgmt().editMeeting(currentMeeting, newMeeting);
+		try {
+			if (meetDialog.isNewMeeting()) {
+				Application.getInstance().getMeetingMgmt().addMeeting(newMeeting);
+				newMeeting.setComments("");
+			} else {
+				newMeeting.setComments(currentMeeting.getComments());
+				newMeeting.setProtocol(currentMeeting.getProtocol());
+				Application.getInstance().getMeetingMgmt().editMeeting(currentMeeting, newMeeting);
+			}
+		} catch (IllegalArgumentException exc) {
+			/*
+			 * The meeting management rejected the meeting. Keep the dialog
+			 * open so that the user's input is not lost.
+			 */
+			meetDialog.setMessage(translate("The meeting could not be saved:") + " " + exc.getMessage());
 
+			return;
 		}
 
 		UI.getInstance().getMainFrame().updateMeetingsTree();

@@ -23,6 +23,7 @@ import static org.revager.app.model.Data.translate;
 import java.awt.event.ActionEvent;
 
 import javax.swing.AbstractAction;
+import javax.swing.JOptionPane;
 import javax.xml.datatype.Duration;
 
 import org.revager.app.Application;
@@ -30,6 +31,7 @@ import org.revager.app.model.schema.Attendee;
 import org.revager.app.model.schema.Protocol;
 import org.revager.gui.UI;
 import org.revager.gui.findings_list.AddAttToFLPopupWindow;
+import org.revager.tools.GUITools;
 
 /**
  * The Class AddAttToProtAction.
@@ -61,8 +63,32 @@ public class AddAttToProtAction extends AbstractAction {
 				localAtt.setContact("");
 			localAtt.setRole(popup.getAttRole());
 			Protocol prot = UI.getInstance().getProtocolFrame().getCurrentProt();
-			Attendee newAtt = Application.getInstance().getAttendeeMgmt().addAttendee(localAtt);
-			Application.getInstance().getProtocolMgmt().addAttendee(newAtt, dur, prot);
+
+			try {
+				Attendee newAtt = Application.getInstance().getAttendeeMgmt().addAttendee(localAtt);
+
+				/*
+				 * addAttendee() returns null if the attendee already exists.
+				 * Before, null was passed on and the program crashed with a
+				 * NullPointerException.
+				 */
+				if (newAtt == null) {
+					JOptionPane.showMessageDialog(UI.getInstance().getProtocolFrame(), GUITools.getMessagePane(translate(
+							"There is an attendee with the given information already existing. Please change the name, the contact information or the role of the attendee you would like to add.")),
+							translate("Error"), JOptionPane.ERROR_MESSAGE);
+
+					return;
+				}
+
+				Application.getInstance().getProtocolMgmt().addAttendee(newAtt, dur, prot);
+			} catch (IllegalArgumentException e) {
+				JOptionPane.showMessageDialog(UI.getInstance().getProtocolFrame(),
+						GUITools.getMessagePane(translate("The attendee could not be saved:") + " " + e.getMessage()),
+						translate("Error"), JOptionPane.ERROR_MESSAGE);
+
+				return;
+			}
+
 			UI.getInstance().getProtocolFrame().getPatm().setProtocol(prot);
 			UI.getInstance().getProtocolFrame().getPatm().fireTableDataChanged();
 			UI.getInstance().getProtocolFrame().updateAttButtons();

@@ -28,6 +28,7 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
 import org.revager.app.Application;
+import org.revager.app.AttendeeManagement;
 import org.revager.app.model.Data;
 import org.revager.app.model.DataException;
 import org.revager.app.model.appdata.AppAttendee;
@@ -83,6 +84,13 @@ public class ConfirmAttendeeAction extends AbstractAction {
 
 			attDialog.setMessage(message);
 			nameTxtFld.setBorder(UI.MARKED_BORDER_INLINE);
+		} else if (attName.length() > AttendeeManagement.MAX_NAME_LENGTH) {
+			/*
+			 * Check the length before the database rejects the value with a
+			 * technical error message.
+			 */
+			attDialog.setMessage(translate("The name of the attendee must not be longer than 100 characters."));
+			nameTxtFld.setBorder(UI.MARKED_BORDER_INLINE);
 		} else {
 			AppAttendee currAppAtt = attDialog.getCurrentAppAttendee();
 			Attendee currAtt = attDialog.getCurrentAttendee();
@@ -111,6 +119,13 @@ public class ConfirmAttendeeAction extends AbstractAction {
 			} catch (DataException e) {
 				JOptionPane.showMessageDialog(attDialog, GUITools.getMessagePane(e.getMessage()), translate("Error"),
 						JOptionPane.ERROR_MESSAGE);
+
+				/*
+				 * Stop here and keep the dialog open. Before, the attendee was
+				 * added to the review anyway, so the review and the attendee
+				 * directory were no longer consistent.
+				 */
+				return;
 			}
 
 			/*
@@ -122,26 +137,36 @@ public class ConfirmAttendeeAction extends AbstractAction {
 			newAtt.setContact(attContact);
 			newAtt.setRole(attRole);
 
-			if (currAtt == null) {
-				if (!Application.getInstance().getAttendeeMgmt().isAttendee(newAtt)) {
-					Application.getInstance().getAttendeeMgmt().addAttendee(attName, attContact, attRole, null);
-				} else {
-					attDialog.setMessage(translate(
-							"There is an attendee with the given information already existing. Please change the name, the contact information or the role of the attendee you would like to add."));
-
-					return;
-				}
-			} else {
-				newAtt.setAspects(currAtt.getAspects());
-
-				if (Application.getInstance().getAttendeeComp().compare(currAtt, newAtt) != 0) {
-					if (!Application.getInstance().getAttendeeMgmt().editAttendee(currAtt, newAtt)) {
+			try {
+				if (currAtt == null) {
+					if (!Application.getInstance().getAttendeeMgmt().isAttendee(newAtt)) {
+						Application.getInstance().getAttendeeMgmt().addAttendee(attName, attContact, attRole, null);
+					} else {
 						attDialog.setMessage(translate(
 								"There is an attendee with the given information already existing. Please change the name, the contact information or the role of the attendee you would like to add."));
 
 						return;
 					}
+				} else {
+					newAtt.setAspects(currAtt.getAspects());
+
+					if (Application.getInstance().getAttendeeComp().compare(currAtt, newAtt) != 0) {
+						if (!Application.getInstance().getAttendeeMgmt().editAttendee(currAtt, newAtt)) {
+							attDialog.setMessage(translate(
+									"There is an attendee with the given information already existing. Please change the name, the contact information or the role of the attendee you would like to add."));
+
+							return;
+						}
+					}
 				}
+			} catch (IllegalArgumentException e) {
+				/*
+				 * The attendee management rejected the data (second line of
+				 * defence behind the checks above).
+				 */
+				attDialog.setMessage(translate("The attendee could not be saved:") + " " + e.getMessage());
+
+				return;
 			}
 
 			attDialog.setVisible(false);

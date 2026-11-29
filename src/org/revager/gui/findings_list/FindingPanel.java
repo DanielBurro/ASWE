@@ -1006,19 +1006,37 @@ public class FindingPanel extends JPanel {
 					fileName = inputField.getText();
 				}
 
-				if (fileName != null && !fileName.trim().equals("")) {
-					findMgmt.addExtReference(img, fileName, finding);
+				if (fileName != null) {
+					String errorMessage = null;
 
-					SwingUtilities.invokeLater(new Runnable() {
-						@Override
-						public void run() {
-							modelExtReferences.fireTableDataChanged();
-
-							GUITools.scrollToBottom(scrollExtReferences);
-
-							updateTableButtons();
+					/*
+					 * Before, the return value was ignored: if the image could
+					 * not be saved (e.g. because of a '/' in the name), simply
+					 * nothing happened.
+					 */
+					try {
+						if (!findMgmt.addExtReference(img, fileName, finding)) {
+							errorMessage = translate("The image could not be saved.");
 						}
-					});
+					} catch (IllegalArgumentException e) {
+						errorMessage = translate("The image could not be saved:") + " " + e.getMessage();
+					}
+
+					if (errorMessage != null) {
+						JOptionPane.showMessageDialog(UI.getInstance().getProtocolFrame(),
+								GUITools.getMessagePane(errorMessage), translate("Error"), JOptionPane.ERROR_MESSAGE);
+					} else {
+						SwingUtilities.invokeLater(new Runnable() {
+							@Override
+							public void run() {
+								modelExtReferences.fireTableDataChanged();
+
+								GUITools.scrollToBottom(scrollExtReferences);
+
+								updateTableButtons();
+							}
+						});
+					}
 				}
 
 				if (action == 1) {

@@ -51,6 +51,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Observable;
 import java.util.Observer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
@@ -114,6 +116,8 @@ import org.revager.tools.GUITools;
  */
 @SuppressWarnings("serial")
 public class FindingsListFrame extends AbstractFrame implements Observer {
+
+	private static final Logger LOGGER = Logger.getLogger(FindingsListFrame.class.getName());
 
 	private final ImageIcon ICON_TAB_OK = Data.getInstance().getIcon("tabOk_24x24.png");
 	private final ImageIcon ICON_TAB_WARN = Data.getInstance().getIcon("tabWarning_24x24.png");
@@ -1130,7 +1134,17 @@ public class FindingsListFrame extends AbstractFrame implements Observer {
 						updateResiData();
 						SwingUtilities.invokeLater(() -> updateHints());
 					}
-				} catch (Exception e) {
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+
+					return null;
+				} catch (RuntimeException e) {
+					/*
+					 * Before, this catch block was empty and every error while
+					 * taking over the user's input was lost without a trace.
+					 * Log it and keep the worker running.
+					 */
+					LOGGER.log(Level.WARNING, "Cannot update the protocol data.", e);
 				}
 			}
 		}

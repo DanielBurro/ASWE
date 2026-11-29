@@ -6,5 +6,6 @@
       "path": "/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home",
       "default": true
     }
-  ]
+  ],
+  "java.debug.settings.vmArgs": "-ea"
 }
