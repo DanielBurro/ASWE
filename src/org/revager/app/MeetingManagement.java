@@ -221,22 +221,25 @@ public class MeetingManagement {
 	 * Removes the given meeting from the review.
 	 *
 	 * @param meetIndex
-	 *            the index of the meeting
+	 *            the index of the meeting in the list of getMeetings()
 	 *
 	 * @throws IndexOutOfBoundsException
 	 *             if there is no meeting with the given index
 	 */
 	public void removeMeeting(int meetIndex) {
-		int size = resiData.getReview().getMeetings().size();
+		/*
+		 * Before, the index was used on the internal list which also contains
+		 * the hidden dummy meeting. So the wrong meeting could be removed.
+		 */
+		List<Meeting> meetings = getMeetings();
+		int size = meetings.size();
 
 		if (meetIndex < 0 || meetIndex >= size) {
 			throw new IndexOutOfBoundsException(
 					"Meeting index " + meetIndex + " is out of range (number of meetings: " + size + ").");
 		}
 
-		resiData.getReview().getMeetings().remove(meetIndex);
-
-		resiData.fireDataChanged();
+		removeMeeting(meetings.get(meetIndex));
 	}
 
 	/**

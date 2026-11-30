@@ -557,7 +557,8 @@ public class FindingManagement {
 	 *            the protocol
 	 */
 	public void pushBottomFinding(Finding find, Protocol prot) {
-		if (!isTopFinding(find, prot)) {
+		// was isTopFinding() before, so the first finding could not be moved
+		if (!isBottomFinding(find, prot)) {
 			int index = prot.getFindings().indexOf(find);
 			prot.getFindings().remove(index);
 			prot.getFindings().add(prot.getFindings().size(), find);
