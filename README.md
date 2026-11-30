@@ -1,6 +1,6 @@
 # Advanced SWE Abgabe
 
-## Aufgabe 2
+## Aufgabe 2 - Programmeinrichtung und Programmverstehen
 ### Lesen Sie die gesamte Webseite des Legacy-Software-Projekts revager: https://revager-org.github.io/
 
 ---
@@ -15,8 +15,6 @@
 > #### Bottom-Up
 >Ich habe mir einzelne Methoden angeschaut, zum Beispiel `addFinding` in `FindingManagement`. Die Methode hängt einen Befund an ein Protokoll, gibt ihm eine Nummer und ruft danach `fireDataChanged()` auf. Ich wusste erst nicht, wofür dieser letzte Aufruf da ist. Dann habe ich gesehen, dass die Datenklasse `ResiData` von `Observable` erbt und die Oberfläche sich dort als Beobachter anmeldet. Jedes Mal, wenn sich Daten ändern, bekommt die GUI also Bescheid und merkt sich, dass es ungespeicherte Änderungen gibt. \
 >Beim Speichern war es ähnlich: Von `SaveReviewAction` bin ich über einen Worker zu ApplicationControl.storeReview gekommen, und von dort zu `XMLResiIO`. Dabei habe ich gemerkt, dass ein Review als XML gespeichert wird. Endet der Dateiname auf `.rev`, packt das Programm die XML-Datei und die Anhänge zusammen in ein ZIP. Aus vielen kleinen Stellen ergibt sich so nach und nach das Bild, wie das Programm aufgebaut ist.
-
-<!-- TODO: weiter ausführen? -->
 
 ---
 ### b) Richten Sie sich lokal eine IDE Ihrer Wahl ein (z. B. IntelliJ IDEA), portieren Sie den Code auf eine aktuelle Java-Version und compilieren und starten Sie die Anwendung.
@@ -94,7 +92,7 @@
 >Anschließend habe ich das Review einmal als .rev gespeichert. Die .rev-Datei ist eine ZIP mit allen Anhängen. Danach habe ich ein neues, leeres Review angelegt und die zzuvor gespeicherte Dateie wieder geöffnet. \
 >Zum Schluss habe ich das Protokoll als PDF und die Befunde als CSV exportiert und Einladungen für die Teilnehmer erstellt. In den erzeugten Dateien standen die eingegebenen Daten richtig drin.
 
-## Aufgabe 3
+## Aufgabe 3 - Defensive Programmierung und Fehlerbehandlung
 ### Erweitern Sie die Implementierung von RevAger um Elemente der Defensiven Programmierung und Fehlerbehandlung. Im Einzelnen:
 
 ---
@@ -110,31 +108,32 @@
 >   * Aspekte, Befundbeschreibung, Screenshot-Name, PDF-Texte in den Einstellungen
 
 > #### Mechanismen der Fehlerbehandlung bei fehlerhaften Eingaben
->> ***(1) Pflichtfleder leer*** \
->> Das Programm prüft mit text.trim().equals(""), ob das Feld leer ist oder nur Leerzeichen enthält. Wenn das der Fall ist, passieren folgende zwei Aktionen:
->> * Im Dialog erscheint ein Hinweis in Orange `(AbstractDialog.setMessage())`
->> * Das Feld bekommt einen orangefarbenen Rahmen (`UI.MARKED_BORDER`). 
->>
->>Der Dialog bleibt offen, und nichts wird gespeichert. Bevor erneut geprüft wird, werden alle Rahmen wieder auf normal gesetzt. Ein Beispiel dafür ist in [ConfirmAttendeeAction.java:77-86](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L77-86) zu finden.
+
+>***(1) Pflichtfleder leer*** \
+>Das Programm prüft mit text.trim().equals(""), ob das Feld leer ist oder nur Leerzeichen enthält. Wenn das der Fall ist, passieren folgende zwei Aktionen:
+> * Im Dialog erscheint ein Hinweis in Orange `(AbstractDialog.setMessage())`
+> * Das Feld bekommt einen orangefarbenen Rahmen (`UI.MARKED_BORDER`). 
 >
->> ***(2) Fehler von vornherein verhindern*** \
->>An einigen Stellen kann man gar nichts Falsches eingeben:
->> * **Datum**: Das Datumsfeld lässt sich nicht anklicken und beschreiben (`setFocusable(false)`). Das Datum wird nur über einen Kalender (`DatePicker`) ausgewählt.
->> * **Uhrzeit und Dauer**: Diese werden über JSpinner mit festem Bereich eingestellt (Stunden 0–23, Minuten 0/15/30/45). Tippt man doch etwas Ungültiges in den Spinner, verwirft Swing es. Bei der Dauer setzt `commitSpinnerValues()` den Wert in diesem Fall auf 0.
->> * **Rolle, Empfehlung, Schweregrad**: Auswahl aus einer festen Liste (`JComboBox`).
->
->> **(3) Falsche Werte implizit ersetzen** \
->> Manche falschen Werte ersetzt das Programm ohne Rückmeldung:
->> * Ein unlesbares Datum wird zu „heute“, im Protokoll zu `null`.
->> * Liegt das Ende vor dem Start, wird das Ende auf Start + 2 h gesetzt.
->> * Eine leere Kategorie wird zu „(Keine Kategorie)“.
->> * Eine Einstellung, die keine Zahl ist, wird durch einen Standardwert ersetzt.
->
->> **(4) Hinweise, die nichts blockieren** \
->>Im Hauptfenster und in der Befundliste wird alles gespeichert. Es erscheinen nur Hinweise wie „Produktname fehlt“, dazu ein markiertes Feld oder ein Warnsymbol am Reiter. Es wird verzögert geprüft. Ein `KeyListener` merkt sich den Zeitpunkt des letzten Tastendrucks.
->
->> **(5) Fehler beim Speichern** \
->>Schlägt das Speichern fehl, wirft die Derby-Datenbank eine `DataException`. Die Oberfläche fängt sie ab und zeigt ein Fehlerfenster (`JOptionPane`). Überall werden `PreparedStatements` benutzt, SQL-Injection ist also nicht möglich.
+>Der Dialog bleibt offen, und nichts wird gespeichert. Bevor erneut geprüft wird, werden alle Rahmen wieder auf normal gesetzt. Ein Beispiel dafür ist in [ConfirmAttendeeAction.java:77-86](src/org/revager/gui/actions/attendee/ConfirmAttendeeAction.java#L77-86) zu finden.
+
+> ***(2) Fehler von vornherein verhindern*** \
+>An einigen Stellen kann man gar nichts Falsches eingeben:
+> * **Datum**: Das Datumsfeld lässt sich nicht anklicken und beschreiben (`setFocusable(false)`). Das Datum wird nur über einen Kalender (`DatePicker`) ausgewählt.
+> * **Uhrzeit und Dauer**: Diese werden über JSpinner mit festem Bereich eingestellt (Stunden 0–23, Minuten 0/15/30/45). Tippt man doch etwas Ungültiges in den Spinner, verwirft Swing es. Bei der Dauer setzt `commitSpinnerValues()` den Wert in diesem Fall auf 0.
+> * **Rolle, Empfehlung, Schweregrad**: Auswahl aus einer festen Liste (`JComboBox`).
+
+> **(3) Falsche Werte implizit ersetzen** \
+> Manche falschen Werte ersetzt das Programm ohne Rückmeldung:
+> * Ein unlesbares Datum wird zu „heute“, im Protokoll zu `null`.
+> * Liegt das Ende vor dem Start, wird das Ende auf Start + 2 h gesetzt.
+> * Eine leere Kategorie wird zu „(Keine Kategorie)“.
+> * Eine Einstellung, die keine Zahl ist, wird durch einen Standardwert ersetzt.
+
+> **(4) Hinweise, die nichts blockieren** \
+>Im Hauptfenster und in der Befundliste wird alles gespeichert. Es erscheinen nur Hinweise wie „Produktname fehlt“, dazu ein markiertes Feld oder ein Warnsymbol am Reiter. Es wird verzögert geprüft. Ein `KeyListener` merkt sich den Zeitpunkt des letzten Tastendrucks.
+
+> **(5) Fehler beim Speichern** \
+>Schlägt das Speichern fehl, wirft die Derby-Datenbank eine `DataException`. Die Oberfläche fängt sie ab und zeigt ein Fehlerfenster (`JOptionPane`). Überall werden `PreparedStatements` benutzt, SQL-Injection ist also nicht möglich.
 
 ---
 ### Ergänzen Sie den Code, so dass möglichst viele Daten, die von einer Klasse an eine andere Klasse weitergegeben werden, zur sicheren Seite hin zusätzlich auf Konsistenz und Sinnhaftigkeit geprüft werden.
@@ -167,7 +166,8 @@
 >| [`ConfirmMeetingAction.actionPerformed()`](src/org/revager/gui/actions/meeting/ConfirmMeetingAction.java#L59-70) | ein unlesbares Datum wird gemeldet, statt es still durch „heute“ zu ersetzen |
 >| [`ConfirmMeetingAction.actionPerformed()`](src/org/revager/gui/actions/meeting/ConfirmMeetingAction.java#L92-109) | wird eine Sitzung von `MeetingManagement` abgelehnt, erscheint die Meldung im Dialog, der Dialog bleibt offen |
 >| [`FindingsListFrame.updateWorker`](src/org/revager/gui/findings_list/FindingsListFrame.java#L1137-1148) | der leere `catch`-Block ist ersetzt: `InterruptedException` beendet den Thread sauber, andere Fehler werden geloggt statt verschluckt |
+>| [`lang_de.properties`](src/org/revager/resources/lang/lang_de.properties#L1336-1346) | deutsche Übersetzungen für alle neuen Meldungen |
 
-<!-- Deutsche Meldungen für die Fehelermeldungen noch hinzufügen? -->
+## Aufgabe 4 - JUnit-Testfälle
+### Erstellen Sie möglichst gute JUnit-Testfälle für RevAger. Überlegen Sie sich, welche Äquivalenzklassen Sie bilden können. Jede Äquivalenzklasse muss durch mindestens einen Testfall abgedeckt sein. Denken Sie daran, auch für die Testfälle Code-Kommentare zu erstellen. Die GUI müssen Sie nicht testen.
 
----
