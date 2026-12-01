@@ -144,6 +144,8 @@
 >| [`MeetingManagement.addMeeting()`](src/org/revager/app/MeetingManagement.java#L151-206) | Sitzung nicht `null`. Datum, Beginn und Ende vorhanden; Ende **nicht vor** dem Beginn |
 >| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L245-277) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
 >| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L220-243) | Index liegt im gültigen Bereich |
+>| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L245-277) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
+>| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L220-243) | Index liegt im gültigen Bereich |
 >| [`AttendeeManagement.addAttendee()`](src/org/revager/app/AttendeeManagement.java#L93-128) / [`editAttendee()`](src/org/revager/app/AttendeeManagement.java#L522-555) | Name nicht leer und höchstens 100 Zeichen, Rolle vorhanden, fehlender Kontakt wird zu `""` |
 >| [`ProtocolManagement.addAttendee()`](src/org/revager/app/ProtocolManagement.java#L240-276) | Teilnehmer und Protokoll nicht `null`, der Teilnehmer muss zum Review gehören (sonst zeigt die Referenz im Protokoll ins Leere), Vorbereitungszeit nicht negativ |
 >| [`ProtocolManagement.getAttendees()`](src/org/revager/app/ProtocolManagement.java#L161-218) | kaputte Teilnehmer-Referenzen aus der Datei werden übersprungen statt `null` in die Liste zu legen |
