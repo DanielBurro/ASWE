@@ -142,8 +142,8 @@
 >| Methode | Prüfung |
 >|---|---|
 >| [`MeetingManagement.addMeeting()`](src/org/revager/app/MeetingManagement.java#L151-206) | Sitzung nicht `null`. Datum, Beginn und Ende vorhanden; Ende **nicht vor** dem Beginn |
->| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L244-274) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
->| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L208-274) | Index liegt im gültigen Bereich |
+>| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L245-277) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
+>| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L220-243) | Index liegt im gültigen Bereich |
 >| [`AttendeeManagement.addAttendee()`](src/org/revager/app/AttendeeManagement.java#L93-128) / [`editAttendee()`](src/org/revager/app/AttendeeManagement.java#L522-555) | Name nicht leer und höchstens 100 Zeichen, Rolle vorhanden, fehlender Kontakt wird zu `""` |
 >| [`ProtocolManagement.addAttendee()`](src/org/revager/app/ProtocolManagement.java#L240-276) | Teilnehmer und Protokoll nicht `null`, der Teilnehmer muss zum Review gehören (sonst zeigt die Referenz im Protokoll ins Leere), Vorbereitungszeit nicht negativ |
 >| [`ProtocolManagement.getAttendees()`](src/org/revager/app/ProtocolManagement.java#L161-218) | kaputte Teilnehmer-Referenzen aus der Datei werden übersprungen statt `null` in die Liste zu legen |
@@ -201,11 +201,4 @@
 > * **`removeMeeting(int)`:** Der Index zählte die unsichtbare Dummy-Sitzung mit. Bei einer Sitzung in der Zukunft wurde mit Index 0 die Dummy-Sitzung gelöscht. Jetzt bezieht sich der Index auf `getMeetings()`. Behoben in [MeetingManagement.java:229](src/org/revager/app/MeetingManagement.java#L229).
 >
 >Der vierte Test schlug nur fehl, weil ich zuerst mit `-Djava.awt.headless=true` getestet habe (`AppTools.writeImageToPNG()` braucht ein AWT-`Label`). \
->Nach den Korrekturen laufen alle **72 Tests** durch, in VS Code über das Testing-Panel oder im Terminal:
->```bash
->CP="$(ls lib/*.jar | grep -v sources | tr '\n' ':')lib-dev/junit-platform-console-standalone-1.11.4.jar"
->javac -encoding UTF-8 -d out/main -cp "$CP" $(find src -name '*.java') && rsync -a --exclude='*.java' src/ out/main/
->javac -encoding UTF-8 -d out/test -cp "out/main:$CP" $(find test -name '*.java')
->java -ea -jar lib-dev/junit-platform-console-standalone-1.11.4.jar execute -cp "out/main:out/test:$CP" --scan-classpath out/test
->```
->Nicht getestet sind die Oberfläche, der PDF-/CSV-Export und die Aspekte.
+>Nach den Korrekturen laufen alle **72 Tests** durch, in VS Code über das Testing-Panel. Nicht getestet sind die Oberfläche, der PDF-/CSV-Export und die Aspekte.
