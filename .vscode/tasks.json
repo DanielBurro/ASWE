@@ -1,0 +1,29 @@
+{
+  // Tests mit JaCoCo laufen lassen und HTML-Bericht nach out/coverage schreiben
+  // Starten: Terminal -> Run Task... -> "Coverage-Bericht"
+  "version": "2.0.0",
+  "options": {
+    "shell": { "executable": "/bin/bash", "args": ["-c"] }
+  },
+  "tasks": [
+    {
+      "label": "Kompilieren",
+      "type": "shell",
+      "command": "CP=\"$(ls lib/*.jar | grep -v sources | tr '\\n' ':')lib-dev/junit-platform-console-standalone-1.11.4.jar\" && javac -encoding UTF-8 -d out/main -cp \"$CP\" $(find src -name '*.java') && rsync -a --exclude='*.java' src/ out/main/ && javac -encoding UTF-8 -d out/test -cp \"out/main:$CP\" $(find test -name '*.java')"
+    },
+    {
+      "label": "Tests mit JaCoCo",
+      "type": "shell",
+      // Fehlgeschlagene Tests sollen den Bericht nicht verhindern, deshalb "|| true"
+      "command": "CP=\"$(ls lib/*.jar | grep -v sources | tr '\\n' ':')lib-dev/junit-platform-console-standalone-1.11.4.jar\" && rm -f out/jacoco.exec && java -ea -javaagent:lib-dev/jacocoagent-0.8.13.jar=destfile=out/jacoco.exec,sessionid=revager-tests -jar lib-dev/junit-platform-console-standalone-1.11.4.jar execute -cp \"out/main:out/test:$CP\" --scan-classpath out/test || true"
+    },
+    {
+      "label": "Coverage-Bericht",
+      "type": "shell",
+      "dependsOn": ["Kompilieren", "Tests mit JaCoCo"],
+      "dependsOrder": "sequence",
+      "command": "java -jar lib-dev/jacococli-0.8.13.jar report out/jacoco.exec --classfiles out/main/org/revager/app --sourcefiles src --encoding UTF-8 --html out/coverage && echo 'Bericht: out/coverage/org.revager.app/index.html'",
+      "problemMatcher": []
+    }
+  ]
+}

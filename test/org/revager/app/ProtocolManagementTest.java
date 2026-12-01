@@ -161,4 +161,78 @@ public class ProtocolManagementTest {
 
 		assertEquals(0, protMgmt.getAttendees(prot).size());
 	}
+
+	/*
+	 * Ab hier: Testfälle aus Aufgabe 5 (Glass-Box-Test). Diese Methoden wurden
+	 * von den Tests aus Aufgabe 4 noch gar nicht aufgerufen.
+	 */
+
+	// Vorbereitungszeit nachträglich ändern. Bernd steht auch im Protokoll,
+	// damit die Schleife auch einen Eintrag findet, der nicht passt.
+	@Test
+	public void vorbereitungszeitAendern() throws Exception {
+		Attendee bernd = Application.getInstance().getAttendeeMgmt().addAttendee("Bernd", "", Role.AUTHOR, null);
+		protMgmt.addAttendee(anna, null, prot);
+		protMgmt.addAttendee(bernd, null, prot);
+
+		protMgmt.setAttendeePrepTime(dauer("PT2H"), anna, prot);
+
+		assertEquals(dauer("PT2H"), protMgmt.getAttendeePrepTime(anna, prot));
+		assertNull(protMgmt.getAttendeePrepTime(bernd, prot));
+	}
+
+	// Kommentar zum Protokoll setzen und lesen
+	@Test
+	public void protokollKommentarSetzenUndLesen() {
+		protMgmt.setProtocolComment("Sitzung war kurz", prot);
+
+		assertEquals("Sitzung war kurz", protMgmt.getProtocolComment(prot));
+	}
+
+	/*
+	 * getProtocolsWithFindings(): Zweige der Bedingung
+	 * - Sitzung ohne Protokoll -> nicht in der Liste
+	 * - Protokoll ohne Befunde -> nicht in der Liste
+	 * - Protokoll mit Befund -> in der Liste
+	 */
+	@Test
+	public void nurProtokolleMitBefundenWerdenGeliefert() {
+		Calendar tag2 = new GregorianCalendar(2030, Calendar.MARCH, 11, 10, 0);
+		Calendar tag3 = new GregorianCalendar(2030, Calendar.MARCH, 12, 10, 0);
+		Meeting meet2 = Application.getInstance().getMeetingMgmt().addMeeting(tag2, tag2, tag2, "Raum 2");
+		Protocol prot2 = protMgmt.setProtocol(tag2, tag2, tag2, "Raum 2", meet2);
+		Application.getInstance().getMeetingMgmt().addMeeting(tag3, tag3, tag3, "Raum 3");
+
+		Application.getInstance().getFindingMgmt().addFinding("Fehler", "Main error", prot2);
+
+		assertEquals(1, protMgmt.getProtocolsWithFindings().size());
+		assertTrue(protMgmt.getProtocolsWithFindings().contains(prot2));
+	}
+
+	/*
+	 * getMeeting(protokoll):
+	 * - Protokoll gehört zu einer Sitzung -> diese Sitzung
+	 * - Protokoll gehört zu keiner Sitzung -> null
+	 */
+	@Test
+	public void sitzungZumProtokollFinden() {
+		Calendar tag2 = new GregorianCalendar(2030, Calendar.MARCH, 11, 10, 0);
+		// zweite Sitzung ohne Protokoll, damit auch dieser Zweig vorkommt
+		Application.getInstance().getMeetingMgmt().addMeeting(tag2, tag2, tag2, "Raum 2");
+		Meeting meet = Application.getInstance().getMeetingMgmt().getMeetings().get(0);
+
+		assertEquals(meet, protMgmt.getMeeting(prot));
+		assertEquals(prot, protMgmt.getProtocol(meet));
+		assertNull(protMgmt.getMeeting(new Protocol()));
+	}
+
+	// Protokoll wieder von der Sitzung entfernen
+	@Test
+	public void protokollEntfernen() {
+		Meeting meet = protMgmt.getMeeting(prot);
+
+		protMgmt.clearProtocol(meet);
+
+		assertNull(protMgmt.getProtocol(meet));
+	}
 }

@@ -208,5 +208,80 @@ public class MeetingManagementTest {
 		meetMgmt.setMeetingCanceled("Moderator krank", m);
 
 		assertTrue(meetMgmt.isMeetingCanceled(m));
+		assertEquals("Moderator krank", meetMgmt.getMeetingCanceled(m));
+	}
+
+	/*
+	 * Ab hier: Testfälle aus Aufgabe 5 (Glass-Box-Test). Sie wurden ergänzt,
+	 * weil JaCoCo hier noch rote oder gelbe Zeilen angezeigt hat.
+	 */
+
+	// addMeeting(): Zweig "Kommentar ist schon gesetzt" -> wird nicht
+	// überschrieben
+	@Test
+	public void vorhandenerKommentarBleibtErhalten() {
+		Meeting m = new Meeting();
+		m.setPlannedDate(zeit(0, 0));
+		m.setPlannedStart(zeit(10, 0));
+		m.setPlannedEnd(zeit(12, 0));
+		m.setComments("Bitte Laptop mitbringen");
+
+		meetMgmt.addMeeting(m);
+
+		assertEquals("Bitte Laptop mitbringen", m.getComments());
+	}
+
+	// addMeeting(): Zweig "Sitzung ist schon im Review" -> nicht doppelt
+	@Test
+	public void sitzungWirdNichtDoppeltHinzugefuegt() {
+		Meeting m = meetMgmt.addMeeting(zeit(0, 0), zeit(10, 0), zeit(12, 0), "Raum 1");
+
+		meetMgmt.addMeeting(m);
+
+		assertEquals(1, meetMgmt.getMeetings().size());
+	}
+
+	// Kommentar setzen und wieder lesen
+	@Test
+	public void kommentarSetzenUndLesen() {
+		Meeting m = meetMgmt.addMeeting(zeit(0, 0), zeit(10, 0), zeit(12, 0), "Raum 1");
+
+		meetMgmt.setMeetingComment("Neuer Kommentar", m);
+
+		assertEquals("Neuer Kommentar", meetMgmt.getMeetingComment(m));
+	}
+
+	/*
+	 * getPredecessorMeeting(): die Schleife läuft von der letzten Sitzung nach
+	 * vorne. Damit alle Zweige drankommen, braucht man:
+	 * - eine Sitzung ohne Protokoll (wird übersprungen)
+	 * - eine abgesagte Sitzung (wird übersprungen)
+	 * - eine Sitzung mit Protokoll, die nicht vorher war (Vergleich <= 0)
+	 * - eine Sitzung mit Protokoll, die vorher war (Vergleich > 0)
+	 */
+	@Test
+	public void vorherigeSitzungFinden() {
+		ProtocolManagement protMgmt = Application.getInstance().getProtocolMgmt();
+		Calendar tag1 = new GregorianCalendar(2030, Calendar.MARCH, 1, 10, 0);
+		Calendar tag2 = new GregorianCalendar(2030, Calendar.MARCH, 2, 10, 0);
+		Calendar tag3 = new GregorianCalendar(2030, Calendar.MARCH, 3, 10, 0);
+		Calendar tag4 = new GregorianCalendar(2030, Calendar.MARCH, 4, 10, 0);
+
+		Meeting erste = meetMgmt.addMeeting(tag1, tag1, tag1, "Raum 1");
+		protMgmt.setProtocol(tag1, tag1, tag1, "Raum 1", erste);
+
+		Meeting abgesagt = meetMgmt.addMeeting(tag2, tag2, tag2, "Raum 1");
+		protMgmt.setProtocol(tag2, tag2, tag2, "Raum 1", abgesagt);
+		meetMgmt.setMeetingCanceled("abgesagt", abgesagt);
+
+		Meeting dritte = meetMgmt.addMeeting(tag3, tag3, tag3, "Raum 1");
+		protMgmt.setProtocol(tag3, tag3, tag3, "Raum 1", dritte);
+
+		// letzte Sitzung hat (noch) kein Protokoll
+		meetMgmt.addMeeting(tag4, tag4, tag4, "Raum 1");
+
+		assertSame(erste, meetMgmt.getPredecessorMeeting(dritte));
+		// vor der ersten Sitzung gibt es keine -> Schleife läuft ganz durch
+		assertEquals(null, meetMgmt.getPredecessorMeeting(erste));
 	}
 }
