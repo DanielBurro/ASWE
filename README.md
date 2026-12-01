@@ -142,8 +142,8 @@
 >| Methode | Prüfung |
 >|---|---|
 >| [`MeetingManagement.addMeeting()`](src/org/revager/app/MeetingManagement.java#L151-206) | Sitzung nicht `null`. Datum, Beginn und Ende vorhanden; Ende **nicht vor** dem Beginn |
->| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L244-274) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
->| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L208-274) | Index liegt im gültigen Bereich |
+>| [`MeetingManagement.editMeeting()`](src/org/revager/app/MeetingManagement.java#L245-277) | wie oben, außerdem muss die alte Sitzung im Review existieren (vorher gingen die Änderungen sonst still verloren) |
+>| [`MeetingManagement.removeMeeting(int)`](src/org/revager/app/MeetingManagement.java#L220-243) | Index liegt im gültigen Bereich |
 >| [`AttendeeManagement.addAttendee()`](src/org/revager/app/AttendeeManagement.java#L93-128) / [`editAttendee()`](src/org/revager/app/AttendeeManagement.java#L522-555) | Name nicht leer und höchstens 100 Zeichen, Rolle vorhanden, fehlender Kontakt wird zu `""` |
 >| [`ProtocolManagement.addAttendee()`](src/org/revager/app/ProtocolManagement.java#L240-276) | Teilnehmer und Protokoll nicht `null`, der Teilnehmer muss zum Review gehören (sonst zeigt die Referenz im Protokoll ins Leere), Vorbereitungszeit nicht negativ |
 >| [`ProtocolManagement.getAttendees()`](src/org/revager/app/ProtocolManagement.java#L161-218) | kaputte Teilnehmer-Referenzen aus der Datei werden übersprungen statt `null` in die Liste zu legen |
@@ -201,11 +201,54 @@
 > * **`removeMeeting(int)`:** Der Index zählte die unsichtbare Dummy-Sitzung mit. Bei einer Sitzung in der Zukunft wurde mit Index 0 die Dummy-Sitzung gelöscht. Jetzt bezieht sich der Index auf `getMeetings()`. Behoben in [MeetingManagement.java:229](src/org/revager/app/MeetingManagement.java#L229).
 >
 >Der vierte Test schlug nur fehl, weil ich zuerst mit `-Djava.awt.headless=true` getestet habe (`AppTools.writeImageToPNG()` braucht ein AWT-`Label`). \
->Nach den Korrekturen laufen alle **72 Tests** durch, in VS Code über das Testing-Panel oder im Terminal:
+>Nach den Korrekturen laufen alle **72 Tests** durch, in VS Code über das Testing-Panel. Nicht getestet sind die Oberfläche, der PDF-/CSV-Export und die Aspekte.
+
+## Aufgabe 5 - Glass-Box-Test
+
+---
+### (1) Installieren Sie ein Glassbox-Testing-Tool, Sie finden diese auch unter der Bezeichnung „Code Coverage Measurement Tool“. Messen Sie die Anweisungsüberdeckung Ihrer bestehenden JUnit-Testfälle.
+
+> #### Toolauswahl
+>EclEmma (nur Eclipse) und die Coverage von IntelliJ fallen weg, weil ich VS Code benutze. Cobertura wird nicht mehr weiterentwickelt und OpenClover verändert den Quellcode beim Kompilieren, dafür müsste der Ant-Build umgebaut werden. Ich habe mich deshalb für **JaCoCo** entschieden:
+> * Der „Test Runner for Java“ aus Aufgabe 4 bringt JaCoCo schon mit (`jacocoagent.jar` im Ordner der Erweiterung). Im Testing-Panel gibt es den Button **„Run Tests with Coverage“**, danach sind die Zeilen im Editor grün, gelb oder rot markiert. In VS Code muss also nichts extra installiert werden.
+> * JaCoCo misst als Java-Agent direkt im Bytecode. Das Projekt hat kein Maven/Gradle, und so muss am Build nichts geändert werden.
+> * Es läuft mit Java 21 und misst Anweisungen (*Instructions*/*Lines*) und Zweige (*Branches*).
+> * EclEmma aus den Folien basiert selbst auf JaCoCo.
+>
+>Damit man den Bericht auch exportieren kann, habe ich zusätzlich `jacocoagent-0.8.13.jar` und `jacococli-0.8.13.jar` nach `lib-dev/` gelegt (wegen `*.jar` in `.gitignore` mit `git add -f`). Gemessen und exportiert wird dann so (Kompilieren wie in Aufgabe 4):
 >```bash
->CP="$(ls lib/*.jar | grep -v sources | tr '\n' ':')lib-dev/junit-platform-console-standalone-1.11.4.jar"
->javac -encoding UTF-8 -d out/main -cp "$CP" $(find src -name '*.java') && rsync -a --exclude='*.java' src/ out/main/
->javac -encoding UTF-8 -d out/test -cp "out/main:$CP" $(find test -name '*.java')
->java -ea -jar lib-dev/junit-platform-console-standalone-1.11.4.jar execute -cp "out/main:out/test:$CP" --scan-classpath out/test
+>java -ea -javaagent:lib-dev/jacocoagent-0.8.13.jar=destfile=out/jacoco.exec,sessionid=revager-tests -jar lib-dev/junit-platform-console-standalone-1.11.4.jar execute -cp "out/main:out/test:$CP" --scan-classpath out/test
+>java -jar lib-dev/jacococli-0.8.13.jar report out/jacoco.exec --classfiles out/main/org/revager/app --sourcefiles src --encoding UTF-8 --html docs/coverage
 >```
->Nicht getestet sind die Oberfläche, der PDF-/CSV-Export und die Aspekte.
+
+> #### Messung der bestehenden 72 Tests
+>| Bereich | Anweisungen | Zweige |
+>|---|---|---|
+>| ganzes Programm | 7,3 % | 10,6 % |
+>| ohne GUI | 22,4 % | 24,0 % |
+>| Paket `org.revager.app` | 56,2 % | 46,8 % |
+>
+>Die GUI macht 67,5 % des Bytecodes aus und wird nicht getestet, deshalb ist der Gesamtwert so niedrig. Im Paket `app` waren viele kleine Methoden rot (z. B. Kommentare, `clearProtocol()`, `editSeverity()`), und bei getesteten Methoden fehlte oft der zweite Zweig.
+>
+>![Überdeckung vorher](../docs/img/A5-coverage-vorher.png)
+
+---
+### (2) Fügen Sie Testfälle hinzu, so dass Sie möglichst 100% Anweisungsüberdeckung und 100% Zweigüberdeckung haben.
+
+> #### Vorgehen
+>100 % für das ganze Programm sind wegen der GUI nicht sinnvoll. Ich habe mich auf die vier Klassen beschränkt, die den Ablauf einer Sitzung abbilden (Sitzung → Protokoll → Befund → Schweregrad). Für jede rote oder gelbe Zeile im Bericht habe ich einen Testfall geschrieben, der genau diesen Weg durch den Code nimmt, und dann neu gemessen. Die neuen Tests stehen am Ende der Testklassen unter „Ab hier: Testfälle aus Aufgabe 5“. Insgesamt sind es **29 neue Tests (72 → 101)**, alle laufen durch. \
+>Beispiel: `isFindingEmpty()` gibt `a && b && c && d` zurück. Für 100 % Anweisungen reicht ein Test, für 100 % Zweige braucht man fünf (alles leer, und je ein Teil gesetzt). \
+>`AttendeeManagement` habe ich nicht auf 100 % gebracht. Dort geht es zur Hälfte um Aspekte (Katalog-Datenbank), außerdem gibt es eine zufallsabhängige Schleife und `catch`-Blöcke für Datenbankfehler.
+
+> #### Ergebnis
+>| Klasse | Anweisungen | Zweige | neue Tests |
+>|---|---|---|---|
+>| [`MeetingManagement`](test/org/revager/app/MeetingManagementTest.java) | 84,3 % → **100 %** | 73,7 % → **100 %** | 4 |
+>| [`ProtocolManagement`](test/org/revager/app/ProtocolManagementTest.java) | 70,2 % → **100 %** | 61,9 % → **100 %** | 5 |
+>| [`FindingManagement`](test/org/revager/app/FindingManagementTest.java) | 56,7 % → **100 %** | 51,6 % → **100 %** | 12 |
+>| [`SeverityManagement`](test/org/revager/app/SeverityManagementTest.java) | 57,5 % → **100 %** | 48,6 % → **98,6 %** | 8 |
+>
+>![Überdeckung nachher](docs/img/A5-coverage-nachher.png)
+>
+>Der eine fehlende Zweig in [`SeverityManagement.getReplaceSeverity()`](src/org/revager/app/SeverityManagement.java#L169) ist nicht erreichbar: Der Fall „Index 0 und nur ein Schweregrad“ wird vorher von `isSeverityRemovable()` aussortiert. Ich habe den Code deshalb nicht nur für eine schönere Zahl geändert. \
+>Der vollständige HTML-Bericht liegt in [docs/coverage/index.html](docs/coverage/index.html), Details stehen in [A5.md](docs/A5.md).
