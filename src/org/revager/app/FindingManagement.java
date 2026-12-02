@@ -34,6 +34,7 @@ import org.revager.app.model.schema.Aspect;
 import org.revager.app.model.schema.Finding;
 import org.revager.app.model.schema.Meeting;
 import org.revager.app.model.schema.Protocol;
+import org.revager.app.model.schema.Review;
 import org.revager.tools.AppTools;
 
 /**
@@ -55,6 +56,14 @@ public class FindingManagement {
 	}
 
 	private ResiData resiData = Data.getInstance().getResiData();
+
+	/**
+	 * The id of the last added finding and the review it belongs to. Without
+	 * this, getLastId() would go through all findings of all meetings every time
+	 * a finding is added.
+	 */
+	private int lastFindingId = 0;
+	private Review lastFindingIdReview = null;
 
 	/**
 	 * The directory in which the external references are stored.
@@ -166,7 +175,14 @@ public class FindingManagement {
 	 */
 	public Finding addFinding(Finding find, Protocol prot) {
 		if (prot.addFinding(find)) {
-			find.setId(getLastId() + 1);
+			// only count again if another review was loaded or a finding was
+			// removed in the meantime
+			if (lastFindingIdReview != resiData.getReview()) {
+				lastFindingId = getLastId();
+				lastFindingIdReview = resiData.getReview();
+			}
+			lastFindingId++;
+			find.setId(lastFindingId);
 			resiData.fireDataChanged();
 			return find;
 		}
@@ -183,6 +199,7 @@ public class FindingManagement {
 	 */
 	public void removeFinding(Finding find, Protocol prot) {
 		prot.removeFinding(find);
+		lastFindingIdReview = null;
 		resiData.fireDataChanged();
 	}
 
