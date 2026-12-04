@@ -8,5 +8,10 @@
     }
   ],
   "java.debug.settings.vmArgs": "-ea",
-  "liveServer.settings.port": 5501
+  "liveServer.settings.port": 5501,
+  "java-metrics.enabledMetrics": [
+    "Lines of Code",
+    "Henderson-Sellers (LCOM3)",
+    "Halstead"
+  ]
 }
