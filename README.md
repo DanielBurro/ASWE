@@ -13,7 +13,7 @@ Eine Beschreibung aller Aufgaben ist in [docs/](docs). Dort habe ich für jede A
 >* [Aufgabe 7](docs/Aufgabe-7.md)
 
 ## Hinweis zur KI-Nutzung
-Ich habe während der Bearbeitung der Aufgaben Claude von Anthropic und Gemini von Google (in  Form des KI-Modus in der Google-Suche) als Hilfsmittel genutzt. Die folgende Tabelle erläutert die Nutung im Detail.
+Ich habe während der Bearbeitung der Aufgaben Claude von Anthropic und Gemini von Google (in Form des KI-Modus in der Google-Suche) als Hilfsmittel genutzt. Die folgende Tabelle erläutert die Nutzung im Detail.
 
 >| KI-Modell | Verwendungszweck |
 >| --- | --- |

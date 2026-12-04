@@ -60,6 +60,8 @@
 >
 >Ich habe Java Metrics über die Erweiterungsansicht installiert. Beim ersten Klick auf *Calculate Java Metrics* kam nur die Meldung „Invalid Arguments“. Das Plugin übergibt jede Datei als String an `parser.parse()` von tree-sitter 0.21.1. Dessen Puffer ist standardmäßig 32 KB groß, und bei größeren Dateien bricht der Parser mit genau dieser Meldung ab. In RevAger sind 7 Dateien größer.
 >Ich habe deshalb die installierte Erweiterung gepatcht (`~/.vscode/extensions/thandag.java-metrics-1.0.0/out/fileFinder/FileFinder.js`, Zeile 61) und gebe die Puffergröße passend zur Datei mit: `this.parser.parse(content, null, { bufferSize: content.length * 2 + 1 })`.
+>
+>Ein zweiter Fehler betrifft die Zyklomatische Komplexität: Das Plugin liest dafür den Methodenrumpf und wirft einen `TypeError`, wenn es keinen gibt. Das ist bei abstrakten Methoden der Fall, z. B. in [ResiIO](../src/org/revager/io/ResiIO.java#L36). Deshalb ist die Zyklomatische Komplexität in [.vscode/settings.json](../.vscode/settings.json) über `java-metrics.enabledMetrics` abgeschaltet.
 
 ---
 ### (4) Erstellen Sie einen kurzen Bericht der Metriken zu Ihrem Projekt (Screenshot der Metrik-Bezeichnungen und konkreten Werte reicht aus). Es müssen mindestens 8 verschiedene Metriken dargestellt sein.
@@ -79,6 +81,8 @@
 >| 10 | Halstead Difficulty | 338,6 | Java Metrics, Projekt |
 >| 11 | LCOM3 (Zusammenhalt) | 1,006 | Java Metrics, Klasse `FindingManagement` |
 >| 12 | Methodengröße (LOC) | 13 | Java Metrics, Methode `addFinding(Finding, Protocol)` |
+>
+>Das Plugin zählt alle `.java`-Dateien im Workspace, also auch die Tests. Deshalb sind die 29.916 LOC genau die Summe aus (1): 28.783 in `src/` + 1.133 in `test/`.
 
 > #### Projekt (`project-root`)
 >![Metriken des ganzen Projekts](img/A7-projekt.png)

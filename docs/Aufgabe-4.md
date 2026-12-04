@@ -27,7 +27,7 @@
 
 > #### Gefundene Fehler
 >Beim ersten Durchlauf sind 4 Tests fehlgeschlagen. Drei davon gingen auf zwei echte Fehler zurück:
-> * **`pushBottomFinding()`:** In der Bedingung stand `isTopFinding` statt `isBottomFinding`, der erste Befund ließ sich nie nach unten schieben. Behoben in [FindingManagement.java:559](../src/org/revager/app/FindingManagement.java#L559).
+> * **`pushBottomFinding()`:** In der Bedingung stand `isTopFinding` statt `isBottomFinding`, der erste Befund ließ sich nie nach unten schieben. Behoben in [FindingManagement.java:578](../src/org/revager/app/FindingManagement.java#L578).
 > * **`removeMeeting(int)`:** Der Index zählte die unsichtbare Dummy-Sitzung mit. Bei einer Sitzung in der Zukunft wurde mit Index 0 die Dummy-Sitzung gelöscht. Jetzt bezieht sich der Index auf `getMeetings()`. Behoben in [MeetingManagement.java:229](../src/org/revager/app/MeetingManagement.java#L229).
 >
 >Der vierte Test schlug nur fehl, weil ich zuerst mit `-Djava.awt.headless=true` getestet habe (`AppTools.writeImageToPNG()` braucht ein AWT-`Label`). \
